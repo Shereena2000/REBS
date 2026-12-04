@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/fade_slide_in.dart';
 import '../../../core/utils/company_time.dart';
 import '../../attendance/pages/check_in_page.dart';
 import '../cubit/dashboard_cubit.dart';
@@ -43,13 +44,22 @@ class DashboardPage extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                   children: [
                     if (state.isOffline) const _OfflineBanner(),
-                    _EmployeeHeader(employee: state.employee!),
+                    FadeSlideIn(child: _EmployeeHeader(employee: state.employee!)),
                     const SizedBox(height: 20),
-                    _TodayAttendanceCard(today: state.today!),
+                    FadeSlideIn(
+                      delay: const Duration(milliseconds: 120),
+                      child: _TodayAttendanceCard(today: state.today!),
+                    ),
                     const SizedBox(height: 16),
-                    _StatsRow(today: state.today!, leaveBalance: state.leaveBalance ?? 0),
-                    const SizedBox(height: 20),
-                    _RecentAttendanceSection(records: state.recentAttendance),
+                    FadeSlideIn(
+                      delay: const Duration(milliseconds: 240),
+                      child: _StatsRow(today: state.today!, leaveBalance: state.leaveBalance ?? 0),
+                    ),
+                    const SizedBox(height: 24),
+                    FadeSlideIn(
+                      delay: const Duration(milliseconds: 360),
+                      child: _RecentAttendanceSection(records: state.recentAttendance),
+                    ),
                   ],
                 ),
               );
@@ -121,23 +131,47 @@ class _EmployeeHeader extends StatelessWidget {
 
   const _EmployeeHeader({required this.employee});
 
+  String get _initials {
+    final parts = employee.name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return '?';
+    return parts.take(2).map((p) => p[0].toUpperCase()).join();
+  }
+
+  String get _greeting {
+    final hour = CompanyTime.toCompanyLocal(DateTime.now().toUtc()).hour;
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const CircleAvatar(
-          radius: 26,
-          backgroundColor: AppColors.surfaceLight,
-          child: Icon(Icons.person_rounded, color: AppColors.textSecondary),
+        Container(
+          padding: const EdgeInsets.all(3),
+          decoration: const BoxDecoration(shape: BoxShape.circle, gradient: AppColors.primaryGradient),
+          child: CircleAvatar(
+            radius: 26,
+            backgroundColor: AppColors.surface,
+            child: Text(
+              _initials,
+              style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w800, fontSize: 16),
+            ),
+          ),
         ),
         const SizedBox(width: 14),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(employee.name, style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 2),
-            Text('${employee.id} • ${employee.department}', style: Theme.of(context).textTheme.bodyMedium),
-          ],
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_greeting, style: Theme.of(context).textTheme.bodyMedium),
+              const SizedBox(height: 2),
+              Text(employee.name, style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 2),
+              Text('${employee.id} • ${employee.department}', style: Theme.of(context).textTheme.bodyMedium),
+            ],
+          ),
         ),
       ],
     );
@@ -157,45 +191,70 @@ class _TodayAttendanceCard extends StatelessWidget {
       AttendanceDayStatus.checkedOut => 'Checked Out',
       AttendanceDayStatus.notCheckedIn => 'Not Checked In',
     };
+    final statusColor = switch (today.status) {
+      AttendanceDayStatus.notCheckedIn => AppColors.textSecondary,
+      AttendanceDayStatus.checkedIn => AppColors.pending,
+      AttendanceDayStatus.checkedOut => AppColors.success,
+    };
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        gradient: AppColors.navyGradient,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text("Today's Attendance", style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            "TODAY'S ATTENDANCE",
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.75),
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.5,
+            ),
+          ),
           const SizedBox(height: 12),
           Row(
             children: [
-              Icon(
-                isCheckedIn ? Icons.check_circle_rounded : Icons.cancel_rounded,
-                color: isCheckedIn ? AppColors.success : AppColors.textSecondary,
-                size: 20,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                statusLabel,
-                style: TextStyle(
-                  color: isCheckedIn ? AppColors.success : AppColors.textPrimary,
-                  fontWeight: FontWeight.w600,
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(color: statusColor.withValues(alpha: 0.2), shape: BoxShape.circle),
+                child: Icon(
+                  isCheckedIn ? Icons.check_rounded : Icons.schedule_rounded,
+                  color: statusColor == AppColors.textSecondary ? Colors.white : statusColor,
+                  size: 20,
                 ),
               ),
-              const Spacer(),
-              if (today.checkInTime != null)
-                Text(
-                  '${CompanyTime.formatTime(today.checkInTime!)} • ${CompanyTime.formatDate(today.checkInTime!)}',
-                  style: Theme.of(context).textTheme.bodyMedium,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      statusLabel,
+                      style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800),
+                    ),
+                    if (today.checkInTime != null)
+                      Text(
+                        '${CompanyTime.formatTime(today.checkInTime!)} • ${CompanyTime.formatDate(today.checkInTime!)}',
+                        style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 13),
+                      ),
+                  ],
                 ),
+              ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: AppColors.background,
+              ),
               onPressed: () {
                 Navigator.push(context, MaterialPageRoute(builder: (_) => const CheckInPage()));
               },
@@ -248,15 +307,19 @@ class _StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-      ),
+      padding: const EdgeInsets.all(16),
+      decoration: AppColors.card(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: AppColors.textSecondary, size: 18),
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: AppColors.primary, size: 18),
+          ),
           const SizedBox(height: 8),
           Text(value, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 2),
@@ -278,6 +341,7 @@ class _RecentAttendanceSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Recent Attendance', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 10),
         if (records.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 16),
@@ -285,10 +349,7 @@ class _RecentAttendanceSection extends StatelessWidget {
           )
         else
           Container(
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
-            ),
+            decoration: AppColors.card(),
             child: Column(children: records.map((r) => _AttendanceTile(record: r)).toList()),
           ),
       ],

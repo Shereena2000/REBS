@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/company_time.dart';
+import '../../../core/widgets/fade_slide_in.dart';
 import '../../../core/widgets/status_badge.dart';
 import '../cubit/leave_cubit.dart';
 import '../cubit/leave_state.dart';
@@ -18,7 +19,12 @@ class MyLeaveRequestsPage extends StatelessWidget {
         title: const Text('My Leave Requests'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.add_rounded),
+            tooltip: 'Apply for leave',
+            icon: Container(
+              padding: const EdgeInsets.all(6),
+              decoration: const BoxDecoration(gradient: AppColors.primaryGradient, shape: BoxShape.circle),
+              child: const Icon(Icons.add_rounded, color: Colors.white, size: 20),
+            ),
             onPressed: () {
               Navigator.push(
                 context,
@@ -64,7 +70,25 @@ class MyLeaveRequestsPage extends StatelessWidget {
             case LeaveListStatus.loaded:
               if (state.requests.isEmpty) {
                 return Center(
-                  child: Text('No leave requests yet.', style: Theme.of(context).textTheme.bodyLarge),
+                  child: FadeSlideIn(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(22),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withValues(alpha: 0.12),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.beach_access_rounded, color: AppColors.primary, size: 44),
+                        ),
+                        const SizedBox(height: 16),
+                        Text('No leave requests yet.', style: Theme.of(context).textTheme.titleMedium),
+                        const SizedBox(height: 4),
+                        Text('Tap + to apply for leave.', style: Theme.of(context).textTheme.bodyMedium),
+                      ],
+                    ),
+                  ),
                 );
               }
               return Column(
@@ -74,8 +98,11 @@ class MyLeaveRequestsPage extends StatelessWidget {
                     child: ListView.separated(
                       padding: const EdgeInsets.all(16),
                       itemCount: state.requests.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 12),
-                      itemBuilder: (context, index) => _LeaveRequestCard(request: state.requests[index]),
+                      separatorBuilder: (_, _) => const SizedBox(height: 12),
+                      itemBuilder: (context, index) => FadeSlideIn(
+                        delay: Duration(milliseconds: 70 * index.clamp(0, 8)),
+                        child: _LeaveRequestCard(request: state.requests[index]),
+                      ),
                     ),
                   ),
                 ],
@@ -150,14 +177,19 @@ class _LeaveRequestCard extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-      ),
+      decoration: AppColors.card(radius: 18),
       child: Row(
         children: [
-          Icon(_statusIcon(request.status), color: color),
-          const SizedBox(width: 12),
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(_statusIcon(request.status), color: color),
+          ),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

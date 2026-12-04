@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'app/root_shell.dart';
+import 'features/splash_screen/splash_page.dart';
 import 'core/storage/local_store.dart';
 import 'core/theme/app_theme.dart';
 
@@ -18,7 +18,7 @@ class RebsApp extends StatelessWidget {
       title: 'REBS HRMS',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark,
-      home: const RootShell(),
+      home: const SplashPage(),
     );
   }
 }
